@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="電卓">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#e0ddda">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>やわらか電卓</title>
+<meta name="claude:search" content="ふくらんだ柔らかいキーの電卓。四則計算、パーセント、関数、計算の履歴、円と外貨の換算ができる。為替レートは手で直せる。明るい画面と暗い画面を切り替えられる。">
+<style>
+/* 色の設定。ここを変えると全体の雰囲気が変わる */
+:root{--bg:#e0ddda;--top:#e5e3e0;--end:#dbd8d5;--hi:#fdfcfa;--lo:rgba(130,120,112,.38);--text:#1c1a19;--sub:#56524e;--accent:#5348c4;--bad:#a82f24;
+  --out:-4px -4px 10px var(--hi),5px 6px 12px rgba(130,120,112,.30),1px 2px 4px rgba(130,120,112,.22);
+  --rim:inset 2px 2px 3px rgba(255,255,255,.95),inset -2px -3px 6px rgba(130,120,112,.16)}
+:root.dark{--bg:#1f2024;--top:#27282d;--end:#1c1d21;--hi:rgba(255,255,255,.05);--lo:rgba(0,0,0,.55);--text:#f0eff4;--sub:#a5a3ad;--accent:#a89dff;--bad:#ff8d80;
+  --out:-4px -4px 10px var(--hi),5px 6px 12px var(--lo);
+  --rim:inset 1px 1px 2px rgba(255,255,255,.10),inset -2px -3px 6px rgba(0,0,0,.35)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,"Hiragino Sans",sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  background:linear-gradient(145deg,var(--top),var(--end));border-radius:24px;
+  box-shadow:var(--rim),var(--out)}
+/* 押している間と、選んでいる間はくぼむ */
+button:active,button[aria-pressed=true]{background:var(--bg);box-shadow:inset 3px 4px 8px var(--lo),inset -3px -3px 7px var(--hi)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+</style>
+</head>
+<body>
+<style>
+main{max-width:400px;height:100dvh;min-height:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:12px}
+nav{display:flex;gap:10px}
+nav button{flex:1;min-height:44px;font-size:13px;border-radius:99px}
+nav button[aria-pressed=true]{color:var(--accent);font-weight:700}
+.screen{border-radius:24px;padding:12px 16px;box-shadow:inset 4px 5px 10px var(--lo),inset -4px -4px 9px var(--hi);text-align:right;min-height:118px}
+#expr{color:var(--sub);font-size:16px;min-height:22px;overflow-wrap:anywhere}
+#out{font-size:46px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto}
+.screen.err #out{color:var(--bad);font-size:24px;line-height:2.4}
+.screen.err{animation:shake .35s}
+@keyframes shake{25%{translate:-8px}75%{translate:8px}}
+#fx{display:none;font-size:14px}
+#fx.show{display:block}
+.pair{display:flex;gap:10px;align-items:center}
+select{flex:1;min-width:0;min-height:44px;border:0;border-radius:18px;background:var(--top);padding:0 10px;box-shadow:var(--rim),var(--out)}
+#swap{width:44px;height:44px;flex:none}
+#conv{font-size:28px;font-weight:700;text-align:right;color:var(--accent);margin:8px 0 4px;overflow-x:auto;white-space:nowrap}
+.rate{display:flex;justify-content:flex-end;align-items:center;gap:6px;color:var(--sub);font-size:12px;flex-wrap:wrap}
+.rate input{width:92px;min-height:36px;text-align:right;font-size:16px;border:0;border-radius:10px;background:var(--bg);padding:0 8px;box-shadow:inset 2px 3px 6px var(--lo),inset -2px -2px 5px var(--hi)}
+#sci{display:none;grid-template-columns:repeat(5,1fr);gap:8px}
+#sci.show{display:grid}
+#sci button{min-height:40px;font-size:15px;border-radius:16px}
+#pad{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:12px;min-height:300px}
+#pad button{font-size:25px;font-weight:600}
+#pad .fn{font-size:19px;color:var(--sub)}
+#pad .op{color:var(--accent);font-size:30px}
+dialog{margin:auto auto 0;width:100%;max-width:400px;max-height:70dvh;border:0;border-radius:28px 28px 0 0;background:var(--bg);color:var(--text);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.h{display:block;width:100%;text-align:right;padding:10px 14px;margin:10px 0;min-height:52px}
+.h small{display:block;color:var(--sub)}
+.tools{display:flex;justify-content:space-between;gap:10px}
+.tools button{min-height:44px;padding:0 18px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.screen.err{animation:none}}
+</style>
+<main>
+  <nav>
+    <button id="hbtn">履歴</button>
+    <button id="scibtn" aria-pressed="false">関数</button>
+    <button id="fxbtn" aria-pressed="false">為替</button>
+    <button id="theme" aria-pressed="false">ダーク</button>
+  </nav>
+  <div class="screen" id="screen">
+    <div id="expr"></div>
+    <div id="out" role="status" title="押すとコピー">0</div>
+  </div>
+  <div id="fx">
+    <div class="pair">
+      <select id="from" aria-label="換算元の通貨"></select>
+      <button id="swap" aria-label="通貨を入れ替える">⇄</button>
+      <select id="to" aria-label="換算先の通貨"></select>
+    </div>
+    <div id="conv"></div>
+    <div class="rate" id="rates"></div>
+    <div class="rate" id="asof"></div>
+  </div>
+  <div id="sci"></div>
+  <div id="pad"></div>
+</main>
+<dialog id="hist">
+  <div class="tools"><button id="clear">履歴を消す</button><button id="close">閉じる</button></div>
+  <div id="list"></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+// 保存(使えない環境でも電卓は動くように try で囲む)
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let t = [];          // 入力中の式。例:['12','+','3']
+let done = false;    // 「=」を押した直後か
+let repeat = null;   // 「=」連打で繰り返す計算
+let error = '';
+let lastExpr = '';
+let history = load('calc-history', []);
+
+const isNum = x => x !== undefined && /^-?(\d|\.)/.test(x);
+const isOp = x => ['+', '−', '×', '÷', '^'].includes(x);
+const endsValue = x => isNum(x) || x === ')' || x === '%';
+
+// 表示用:3桁ごとにカンマを入れる
+function show(s) {
+  if (!isNum(s)) return s;
+  if (s.includes('e')) return s.replace('-', '−');
+  const [i, d] = s.replace('-', '').split('.');
+  return (s[0] === '-' ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d !== undefined ? '.' + d : '');
+}
+// 小数の誤差(0.1+0.2問題)を丸める
+const tidy = n => String(Number(n.toPrecision(12)));
+
+// 式の計算。掛け算・割り算を先に行う。% は iPhone と同じく「100+10%=110」
+function evaluate(src) {
+  const a = [...src];
+  while (a.length && (isOp(a.at(-1)) || a.at(-1) === '(')) a.pop();
+  let i = 0;
+  const atom = () => {
+    let v;
+    if (a[i] === '(') { i++; v = expr(); if (a[i] === ')') i++; }
+    else v = Number(a[i++]);
+    let pct = false;
+    while (a[i] === '%') { i++; v /= 100; pct = true; }
+    return { v, pct };
+  };
+  const power = () => {
+    const x = atom();
+    if (a[i] === '^') { i++; return { v: x.v ** power().v, pct: false }; }
+    return x;
+  };
+  const term = () => {
+    let x = power();
+    while (a[i] === '×' || a[i] === '÷') {
+      const op = a[i++], y = power().v;
+      x = { v: op === '×' ? x.v * y : x.v / y, pct: false };
+    }
+    return x;
+  };
+  const expr = () => {
+    let v = term().v;
+    while (a[i] === '+' || a[i] === '−') {
+      const op = a[i++], y = term();
+      const add = y.pct ? v * y.v : y.v;
+      v = op === '+' ? v + add : v - add;
+    }
+    return v;
+  };
+  return a.length ? expr() : 0;
+}
+
+// いま画面に出ている数(為替換算に使う)
+function current() {
+  const v = t.length ? evaluate(t) : 0;
+  return Number.isFinite(v) ? v : 0;
+}
+
+function input(k) {
+  if (error) { error = ''; t = []; }
+  const last = t.at(-1);
+  if (/^\d$/.test(k) || k === '.') {
+    if (done) { t = []; done = false; }
+    const n = t.at(-1);
+    if (isNum(n) && !n.includes('e')) {
+      if (k === '.' && n.includes('.')) return;
+      if (n.replace(/\D/g, '').length >= 15) return;
+      t[t.length - 1] = n === '0' && k !== '.' ? k : n === '-0' && k !== '.' ? '-' + k : n + k;
+    } else {
+      if (endsValue(n)) t.push('×');
+      t.push(k === '.' ? '0.' : k);
+    }
+  } else if (isOp(k)) {
+    done = false;
+    if (!t.length) t.push('0');
+    if (isOp(t.at(-1))) t[t.length - 1] = k;
+    else if (t.at(-1) !== '(') t.push(k);
+  } else if (k === '%') {
+    done = false;
+    if (endsValue(last)) t.push('%');
+  } else if (k === 'ac') {
+    t = []; done = false; repeat = null; lastExpr = '';
+  } else if (k === 'del') {
+    if (done) { t = []; done = false; }
+    else if (isNum(last) && last.replace('-', '').length > 1 && !last.includes('e')) t[t.length - 1] = last.slice(0, -1);
+    else t.pop();
+  } else if (k === 'sign') {
+    done = false;
+    if (isNum(last)) t[t.length - 1] = last[0] === '-' ? last.slice(1) : '-' + last;
+    else if (!endsValue(last)) t.push('-0');
+  } else if (k === '(') {
+    if (done) { t = []; done = false; }
+    if (endsValue(t.at(-1))) t.push('×');
+    t.push('(');
+  } else if (k === ')') {
+    const open = t.filter(x => x === '(').length - t.filter(x => x === ')').length;
+    if (open > 0 && endsValue(last)) t.push(')');
+  } else if (k === '=') {
+    equals();
+  }
+  draw();
+}
+
+function equals() {
+  if (!t.length) return;
+  if (done && repeat) t.push(...repeat);
+  while (isOp(t.at(-1)) || t.at(-1) === '(') t.pop();
+  // 繰り返し用に、最後の「記号と数」を覚える
+  if (!done) repeat = isOp(t.at(-2)) && isNum(t.at(-1)) ? t.slice(-2) : null;
+  const text = t.map(show).join(' ');
+  const v = evaluate(t);
+  if (!Number.isFinite(v)) { fail(); return; }
+  const result = tidy(v);
+  if (t.length > 1) {
+    history.unshift({ e: text, r: result });
+    history = history.slice(0, 50);
+    save('calc-history', history);
+  }
+  lastExpr = text;
+  t = [result];
+  done = true;
+}
+function fail() { error = '計算できません'; t = []; done = false; repeat = null; }
+
+// 関数電卓:表示中の数にその場でかける(角度は「度」)
+const rad = x => x * Math.PI / 180;
+const fact = n => n < 0 || n > 170 || !Number.isInteger(n) ? NaN : n ? n * fact(n - 1) : 1;
+const funcs = {
+  sin: x => Math.sin(rad(x)), cos: x => Math.cos(rad(x)), tan: x => Math.abs(x % 180) === 90 ? NaN : Math.tan(rad(x)),
+  log: Math.log10, ln: Math.log, '√': Math.sqrt, 'x²': x => x * x, '1/x': x => 1 / x, 'x!': fact
+};
+function sci(k) {
+  if (k === '(' || k === ')') return input(k);
+  if (error) { error = ''; t = []; }
+  if (k === 'xʸ') return input('^');
+  if (k === 'π' || k === 'e') {
+    if (done) { t = []; done = false; }
+    if (endsValue(t.at(-1))) t.push('×');
+    t.push(tidy(k === 'π' ? Math.PI : Math.E));
+  } else {
+    let n = t.length - 1;
+    while (n >= 0 && !isNum(t[n])) n--;
+    if (t.length && (n !== t.length - 1)) return;
+    const v = funcs[k](Number(t[n] ?? 0));
+    if (!Number.isFinite(v)) fail();
+    else { if (n < 0) t = [tidy(v)]; else t[n] = tidy(v); done = false; }
+  }
+  draw();
+}
+
+// ===== 為替 =====
+// 1外貨が何円か。2026年12月28日の仲値(伊予銀行の公表値)
+const BASE = { USD: 161.94, EUR: 173.34, GBP: 207.07, AUD: 105.49, CHF: 187.82, CNY: 24.24 };
+const NAMES = { JPY: '円', USD: '米ドル', EUR: 'ユーロ', GBP: '英ポンド', AUD: '豪ドル', CHF: 'スイスフラン', CNY: '人民元' };
+let fx = load('calc-fx', { from: 'USD', to: 'JPY', mine: {} });
+const yen = c => c === 'JPY' ? 1 : fx.mine?.[c]?.v ?? BASE[c];
+for (const id of ['from', 'to']) {
+  for (const c in NAMES) $(id).add(new Option(`${NAMES[c]} ${c}`, c));
+  $(id).value = fx[id];
+  $(id).onchange = () => { fx[id] = $(id).value; save('calc-fx', fx); rateRows(); draw(); };
+}
+$('swap').onclick = () => {
+  [fx.from, fx.to] = [fx.to, fx.from];
+  $('from').value = fx.from; $('to').value = fx.to;
+  save('calc-fx', fx); rateRows(); draw();
+};
+// レートの入力欄。自分で直した値は日付つきで覚える
+function rateRows() {
+  const box = $('rates');
+  box.textContent = '';
+  const used = [...new Set([fx.from, fx.to])].filter(c => c !== 'JPY');
+  for (const c of used) {
+    const label = document.createElement('label');
+    label.textContent = `1 ${c} = `;
+    const el = document.createElement('input');
+    el.inputMode = 'decimal';
+    el.value = yen(c);
+    el.onchange = () => {
+      const v = Number(el.value.replace(/,/g, ''));
+      fx.mine ||= {};
+      if (v > 0) fx.mine[c] = { v, d: new Date().toLocaleDateString('ja-JP') };
+      else delete fx.mine[c];
+      save('calc-fx', fx); rateRows(); draw();
+    };
+    label.append(el, ' 円');
+    box.append(label);
+  }
+  const own = used.filter(c => fx.mine?.[c]).map(c => `${c}は${fx.mine[c].d}に手入力`);
+  $('asof').textContent = own.length ? own.join('、') + '(空にすると元に戻る)' : '2026/12/28の仲値。実際の両替は手数料がかかります';
+}
+
+function draw() {
+  $('screen').classList.toggle('err', !!error);
+  $('out').textContent = error || (done ? show(t[0]) : t.length ? show(t.findLast(isNum) ?? '0') : '0');
+  $('expr').textContent = done ? lastExpr + ' =' : t.map(show).join(' ');
+  $('out').scrollLeft = 1e6;
+  if (!error) {
+    const v = current() * yen(fx.from) / yen(fx.to);
+    $('conv').textContent = `${v.toLocaleString('ja-JP', { maximumFractionDigits: fx.to === 'JPY' ? 0 : 2 })} ${fx.to}`;
+    $('conv').title = `${current()} ${fx.from}`;
+  }
+}
+
+// ===== ボタンを並べる =====
+function make(parent, label, cls, fn, name) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.className = cls;
+  if (name) b.setAttribute('aria-label', name);
+  b.onclick = fn;
+  parent.append(b);
+}
+[['AC','ac','fn','すべて消す'],['⌫','del','fn','1文字消す'],['%','%','fn'],['÷','÷','op'],
+ ['7','7'],['8','8'],['9','9'],['×','×','op'],
+ ['4','4'],['5','5'],['6','6'],['−','−','op'],
+ ['1','1'],['2','2'],['3','3'],['+','+','op'],
+ ['+/−','sign','fn','プラスとマイナスを切り替え'],['0','0'],['.','.'],['=','=','op']
+].forEach(([label, k, cls = '', name]) => make($('pad'), label, cls, () => input(k), name));
+['(',')','x²','√','xʸ','sin','cos','tan','log','ln','π','e','1/x','x!'].forEach(k => make($('sci'), k, '', () => sci(k)));
+
+// 表示の切り替え
+function toggle(btn, panel, other, otherBtn) {
+  $(btn).onclick = () => {
+    const on = $(panel).classList.toggle('show');
+    $(btn).setAttribute('aria-pressed', on);
+    // 画面が狭くならないよう、関数と為替はどちらか一方だけ開く
+    if (on) { $(other).classList.remove('show'); $(otherBtn).setAttribute('aria-pressed', false); }
+    draw();
+  };
+}
+toggle('scibtn', 'sci', 'fx', 'fxbtn');
+toggle('fxbtn', 'fx', 'sci', 'scibtn');
+
+// 明暗の切り替え(押した場所から円が広がる)
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('theme').setAttribute('aria-pressed', dark);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#1f2024' : '#e0ddda';
+}
+setTheme(load('calc-dark', false));
+$('theme').onclick = () => {
+  const dark = !document.documentElement.classList.contains('dark');
+  save('calc-dark', dark);
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return setTheme(dark);
+  const r = $('theme').getBoundingClientRect(), at = `at ${r.x + r.width / 2}px ${r.y + r.height / 2}px`;
+  document.startViewTransition(() => setTheme(dark)).ready.then(() => document.documentElement.animate(
+    { clipPath: [`circle(0 ${at})`, `circle(150% ${at})`] }, { duration: 550, pseudoElement: '::view-transition-new(root)' }));
+};
+
+// 履歴:押すと結果を呼び出す
+function listHistory() {
+  $('list').textContent = history.length ? '' : 'まだ履歴はありません';
+  for (const h of history) {
+    const b = document.createElement('button');
+    b.className = 'h';
+    const s = document.createElement('small');
+    s.textContent = h.e;
+    b.append(s, show(h.r));
+    b.onclick = () => {
+      if (done || error) { t = []; done = false; error = ''; }
+      if (isNum(t.at(-1))) t[t.length - 1] = h.r;
+      else { if (endsValue(t.at(-1))) t.push('×'); t.push(h.r); }
+      $('hist').close(); draw();
+    };
+    $('list').append(b);
+  }
+}
+$('hbtn').onclick = () => { listHistory(); $('hist').showModal(); };
+$('close').onclick = () => $('hist').close();
+// 消す操作は元に戻せないので、2回押して確定する
+$('clear').onclick = () => {
+  const b = $('clear');
+  if (b.dataset.ask) { history = []; save('calc-history', history); listHistory(); b.dataset.ask = ''; b.textContent = '履歴を消す'; }
+  else { b.dataset.ask = '1'; b.textContent = 'もう一度押すと消えます'; }
+};
+$('hist').onclose = () => { $('clear').dataset.ask = ''; $('clear').textContent = '履歴を消す'; };
+
+// 結果を押すとコピー、左右になぞると1文字消す(iPhoneと同じ)
+let sx = null, swiped = false;
+$('out').onpointerdown = e => { sx = e.clientX; swiped = false; };
+$('out').onpointerup = e => { if (sx !== null && Math.abs(e.clientX - sx) > 30) { swiped = true; input('del'); } sx = null; };
+$('out').onclick = () => {
+  if (swiped || error) return;
+  navigator.clipboard?.writeText($('out').textContent.replace(/,/g, '').replace('−', '-'))
+    .then(() => { $('expr').textContent = 'コピーしました'; setTimeout(draw, 1000); }).catch(() => {});
+};
+
+// パソコンのキーボードでも入力できる
+addEventListener('keydown', e => {
+  if (e.target.matches('input,select') || $('hist').open || e.metaKey || e.ctrlKey) return;
+  const k = { '*': '×', '/': '÷', '-': '−', Enter: '=', Backspace: 'del', Escape: 'ac' }[e.key] ?? e.key;
+  if (/^[\d.+%=()^]$/.test(k) || ['×', '÷', '−', 'del', 'ac'].includes(k)) { e.preventDefault(); input(k); }
+});
+
+rateRows();
+// ページが更新されても入力中の式を残す
+window.claude?.hot?.snapshot(() => ({ t, done, lastExpr }));
+const start = d => { if (Array.isArray(d?.t)) ({ t, done, lastExpr } = d); draw(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+// 電波がなくても開けるようにする仕組み(Service Worker)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

@@ -108,6 +108,18 @@ dialog:focus{outline:none}
   nav{grid-row:1} .screen{grid-row:2;min-height:0} #fx,#split{grid-row:3} #sci{grid-row:4}
   #pad{grid-column:2;grid-row:1/-1;min-height:0}
 }
+/* ===== スマホ:下の角でキーが切れないように、下の余白を必ず残す ===== */
+@media (max-width:699px){
+  main{height:auto;min-height:100dvh;padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+  /* 割り勘は項目が多いので、少し詰める */
+  main:has(#split.show){height:100dvh;gap:8px}
+  main:has(#split.show) .screen{min-height:90px;padding:6px 16px;flex:none}
+  main:has(#split.show) #out{font-size:40px}
+  main:has(#split.show) .row{margin-bottom:6px}
+  main:has(#split.show) .row button{min-height:38px}
+  main:has(#split.show) #split{flex:none}
+  main:has(#split.show) #pad{gap:8px;min-height:230px}
+}
 @media (prefers-reduced-motion:reduce){.screen.err{animation:none}}
 </style>
 <main>

@@ -63,7 +63,10 @@ dialog{margin:auto auto 0;width:100%;max-width:400px;max-height:70dvh;border:0;b
 dialog::backdrop{background:rgba(0,0,0,.35)}
 .h{display:block;width:100%;text-align:right;padding:10px 14px;margin:10px 0;min-height:52px}
 .h small{display:block;color:var(--sub)}
-.tools{display:flex;justify-content:space-between;gap:10px}
+.tools{display:flex;justify-content:space-between;gap:10px;margin-bottom:20px}
+#list:not(:has(button)){text-align:center;color:var(--sub);padding:12px 0}
+dialog{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+dialog:focus{outline:none}
 .tools button{min-height:44px;padding:0 18px;font-size:14px}
 /* ===== iPadなど大きい画面(縦・横とも600px以上)。iPhoneには影響しない ===== */
 @media (min-width:700px) and (min-height:600px){
@@ -112,7 +115,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   <div id="sci"></div>
   <div id="pad"></div>
 </main>
-<dialog id="hist">
+<dialog id="hist" tabindex="-1">
   <div class="tools"><button id="clear">履歴を消す</button><button id="close">閉じる</button></div>
   <div id="list"></div>
 </dialog>
@@ -431,7 +434,7 @@ function listHistory() {
     $('list').append(b);
   }
 }
-$('hbtn').onclick = () => { listHistory(); $('hist').showModal(); };
+$('hbtn').onclick = () => { listHistory(); $('hist').showModal(); $('hist').focus(); };
 $('close').onclick = () => $('hist').close();
 // 消す操作は元に戻せないので、2回押して確定する
 $('clear').onclick = () => {

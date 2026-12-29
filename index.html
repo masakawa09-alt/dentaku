@@ -263,7 +263,7 @@ function sci(k) {
 const BASE = { USD: 161.94, EUR: 173.34, GBP: 207.07, AUD: 105.49, CHF: 187.82, CNY: 24.24 };
 const NAMES = { JPY: '円', USD: '米ドル', EUR: 'ユーロ', GBP: '英ポンド', AUD: '豪ドル', CHF: 'スイスフラン', CNY: '人民元' };
 let fx = load('calc-fx', { from: 'USD', to: 'JPY', mine: {} });
-const yen = c => c === 'JPY' ? 1 : fx.mine?.[c]?.v ?? BASE[c];
+const yen = c => c === 'JPY' ? 1 : fx.mine?.[c]?.v ?? fx.auto?.[c]?.v ?? BASE[c];
 for (const id of ['from', 'to']) {
   for (const c in NAMES) $(id).add(new Option(`${NAMES[c]} ${c}`, c));
   $(id).value = fx[id];
@@ -296,7 +296,40 @@ function rateRows() {
     box.append(label);
   }
   const own = used.filter(c => fx.mine?.[c]).map(c => `${c}は${fx.mine[c].d}に手入力`);
-  $('asof').textContent = own.length ? own.join('、') + '(空にすると元に戻る)' : '2026/12/28の仲値。実際の両替は手数料がかかります';
+  const dates = used.filter(c => !fx.mine?.[c]).map(c => fx.auto?.[c]?.d ?? '2026-12-28(初期値)');
+  const notes = [];
+  if (dates.length) notes.push(`${dates.sort()[0]}時点の参考レート`);
+  if (own.length) notes.push(own.join('、') + '(空にすると自動に戻る)');
+  if (status) notes.push(status);
+  $('asof').textContent = notes.join('。');
+  // 更新ボタン
+  const b = document.createElement('button');
+  b.textContent = '更新';
+  b.style.cssText = 'min-height:36px;padding:0 14px;border-radius:99px';
+  b.onclick = () => fetchRates(true);
+  if (used.length) box.append(b);
+}
+
+// ===== レートの自動取得(Frankfurter:登録やキーが要らない無料サービス) =====
+let status = '', busy = false;
+async function fetchRates(force) {
+  // 自動の時は、6時間以内に取得していれば何もしない
+  if (busy || (!force && Date.now() - (fx.checked || 0) < 6 * 3600e3)) return;
+  busy = true; status = '取得中…'; rateRows();
+  try {
+    const got = {};
+    await Promise.all(Object.keys(BASE).map(async c => {
+      const res = await fetch(`https://api.frankfurter.dev/v2/rate/${c}/JPY`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const j = await res.json();
+      if (res.ok && j.rate > 0) got[c] = { v: Number(j.rate.toFixed(2)), d: String(j.date).slice(0, 10) };
+    }));
+    if (!Object.keys(got).length) throw new Error('empty');
+    fx.auto = { ...fx.auto, ...got };
+    fx.checked = Date.now();
+    save('calc-fx', fx);
+    status = '';
+  } catch { status = '取得できませんでした(前の値を使用)'; }
+  busy = false; rateRows(); draw();
 }
 
 function draw() {
@@ -340,6 +373,8 @@ function toggle(btn, panel, other, otherBtn) {
 }
 toggle('scibtn', 'sci', 'fx', 'fxbtn');
 toggle('fxbtn', 'fx', 'sci', 'scibtn');
+// 為替を開いた時に、新しいレートを取りに行く
+$('fxbtn').addEventListener('click', () => { if ($('fx').classList.contains('show')) fetchRates(); });
 
 // 明暗の切り替え(押した場所から円が広がる)
 function setTheme(dark) {

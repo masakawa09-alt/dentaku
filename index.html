@@ -34,8 +34,8 @@ button:active,button[aria-pressed=true]{background:var(--bg);box-shadow:inset 3p
 </head>
 <body>
 <style>
-main{max-width:400px;height:100dvh;min-height:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:12px}
-nav{display:flex;gap:10px}
+main{max-width:400px;min-height:100dvh;height:100dvh;min-height:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:12px}
+nav{display:flex;gap:8px}
 nav button{flex:1;min-height:44px;font-size:13px;border-radius:99px}
 nav button[aria-pressed=true]{color:var(--accent);font-weight:700}
 .screen{border-radius:24px;padding:12px 16px;box-shadow:inset 4px 5px 10px var(--lo),inset -4px -4px 9px var(--hi);text-align:right;min-height:118px}
@@ -52,6 +52,20 @@ select{flex:1;min-width:0;min-height:44px;border:0;border-radius:18px;background
 #conv{font-size:28px;font-weight:700;text-align:right;color:var(--accent);margin:8px 0 4px;overflow-x:auto;white-space:nowrap}
 .rate{display:flex;justify-content:flex-end;align-items:center;gap:6px;color:var(--sub);font-size:12px;flex-wrap:wrap}
 .rate input{width:92px;min-height:36px;text-align:right;font-size:16px;border:0;border-radius:10px;background:var(--bg);padding:0 8px;box-shadow:inset 2px 3px 6px var(--lo),inset -2px -2px 5px var(--hi)}
+#split{display:none;font-size:14px}
+#split.show{display:block}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.row button{min-width:44px;min-height:40px;border-radius:16px;font-size:13px}
+.row .step{font-size:22px}
+.row .seg{display:flex;gap:8px}
+.row .seg button{min-width:52px}
+.row button[aria-pressed=true]{color:var(--accent);font-weight:700}
+.count{font-size:18px;font-weight:700;min-width:3em;text-align:center}
+.row .who{width:3.2em;flex:none}
+.pay{flex:1;text-align:right;color:var(--accent);font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden}
+#first{width:130px;min-height:40px;text-align:right;font-size:16px;border:0;border-radius:12px;background:var(--bg);padding:0 10px;box-shadow:inset 2px 3px 6px var(--lo),inset -2px -2px 5px var(--hi)}
+#each{font-size:28px;font-weight:700;text-align:right;color:var(--accent);overflow-x:auto;white-space:nowrap}
+#note{text-align:right;color:var(--sub);font-size:12px;line-height:1.6;min-height:39px;white-space:pre-line}
 #sci{display:none;grid-template-columns:repeat(5,1fr);gap:8px}
 #sci.show{display:grid}
 #sci button{min-height:40px;font-size:15px;border-radius:16px}
@@ -76,6 +90,8 @@ dialog:focus{outline:none}
   #expr{font-size:22px;min-height:30px} #out{font-size:72px}
   .screen.err #out{font-size:32px}
   #fx{font-size:18px} #fx .pair select,#swap{min-height:54px} #swap{width:54px;height:54px}
+  #split{font-size:18px} .row button{min-width:64px;min-height:46px;font-size:17px} .row .step{font-size:28px} .count{font-size:24px} .pay{font-size:28px}
+  #first{width:180px;min-height:46px;font-size:20px} #each{font-size:40px} #note{font-size:15px;min-height:48px}
   #conv{font-size:42px} .rate{font-size:15px} .rate input{width:120px;min-height:44px;font-size:19px}
   #sci{gap:12px} #sci button{min-height:52px;font-size:19px}
   #pad{gap:18px} #pad button{font-size:36px;border-radius:32px} #pad .fn{font-size:28px} #pad .op{font-size:44px}
@@ -85,8 +101,8 @@ dialog:focus{outline:none}
 @media (min-width:900px) and (min-height:550px) and (orientation:landscape){
   main{max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
     grid-template-rows:auto minmax(130px,1fr) auto auto;column-gap:28px;row-gap:14px}
-  nav,.screen,#fx,#sci{grid-column:1}
-  nav{grid-row:1} .screen{grid-row:2;min-height:0} #fx{grid-row:3} #sci{grid-row:4}
+  nav,.screen,#fx,#split,#sci{grid-column:1}
+  nav{grid-row:1} .screen{grid-row:2;min-height:0} #fx,#split{grid-row:3} #sci{grid-row:4}
   #pad{grid-column:2;grid-row:1/-1;min-height:0}
 }
 @media (prefers-reduced-motion:reduce){.screen.err{animation:none}}
@@ -96,6 +112,7 @@ dialog:focus{outline:none}
     <button id="hbtn">履歴</button>
     <button id="scibtn" aria-pressed="false">関数</button>
     <button id="fxbtn" aria-pressed="false">為替</button>
+    <button id="splitbtn" aria-pressed="false">割勘</button>
     <button id="theme" aria-pressed="false">ダーク</button>
   </nav>
   <div class="screen" id="screen">
@@ -111,6 +128,14 @@ dialog:focus{outline:none}
     <div id="conv"></div>
     <div class="rate" id="rates"></div>
     <div class="rate" id="asof"></div>
+  </div>
+  <div id="split">
+    <div class="row"><span>配分</span><div class="seg" id="modes"></div></div>
+    <div id="counts"></div>
+    <div class="row"><span>切り上げ</span><div class="seg" id="units"></div></div>
+    <div class="row"><label for="first">先に出してもらう額</label><span><input id="first" inputmode="numeric" placeholder="なし"> 円</span></div>
+    <div id="each"></div>
+    <div id="note"></div>
   </div>
   <div id="sci"></div>
   <div id="pad"></div>
@@ -356,12 +381,96 @@ async function fetchRates(force) {
   busy = false; rateRows(); draw();
 }
 
+// ===== 割り勘 =====
+// 傾斜の比率 [上司, 普通, 部下]。「均等」は比率を使わない
+const MODES = [['均等'], ['差 小', [1.2, 1, 0.8]], ['差 中', [1.5, 1, 0.7]], ['差 大', [2, 1, 0.5]]];
+const GROUPS = ['上司', '普通', '部下'];
+let sp = { n: 4, unit: 100, mode: 0, g: [1, 2, 1], ...load('calc-split', {}) };
+let first = 0;   // 先に出してもらう額(その時だけの値なので保存しない)
+const yenText = v => v.toLocaleString('ja-JP') + '円';
+const roundUp = v => (Math.ceil(v / sp.unit - 1e-9) || 0) * sp.unit;
+
+function drawSplit() {
+  const total = Math.max(0, Math.round(current()));   // 画面の金額(円)
+  const rest = Math.max(0, total - first);            // みんなで分ける金額
+  const ratio = MODES[sp.mode][1];
+  const notes = [];
+  if (first && total) notes.push(first >= total ? '先に出す額で足ります' : `残り${yenText(rest)}を分けます(出した人は人数に入れない)`);
+  if (!ratio) {                                        // 均等
+    $('people').textContent = sp.n + '人';
+    const each = roundUp(rest / sp.n);
+    $('each').textContent = '1人 ' + yenText(each);
+    const over = each * sp.n - rest, host = rest - each * (sp.n - 1);
+    if (!total) notes.push('金額を入力してください');
+    else if (over) notes.push(`全員が払うと${yenText(over)}余ります` + (host > 0 ? `\n幹事だけ${yenText(host)}にするとぴったり` : ''));
+  } else {                                             // 傾斜
+    const weight = sp.g.reduce((sum, n, i) => sum + n * ratio[i], 0);
+    const pays = ratio.map(w => roundUp(rest * w / weight));
+    let got = 0;
+    pays.forEach((v, i) => {
+      $('n' + i).textContent = sp.g[i] + '人';
+      $('p' + i).textContent = sp.g[i] ? yenText(v) : '―';
+      got += sp.g[i] * v;
+    });
+    $('each').textContent = '';
+    if (!total) notes.push('金額を入力してください');
+    else notes.push(`1人分の比率 ${ratio.join(' : ')}\n合計${yenText(got)}(${yenText(got - rest)}余り)`);
+  }
+  $('note').textContent = notes.join('\n');
+  for (const b of $('units').children) b.setAttribute('aria-pressed', Number(b.dataset.u) === sp.unit);
+  for (const [i, b] of [...$('modes').children].entries()) b.setAttribute('aria-pressed', i === sp.mode);
+}
+
+function button(label, cls, fn, name) {
+  const b = document.createElement('button');
+  b.textContent = label; b.className = cls; b.onclick = fn;
+  if (name) b.setAttribute('aria-label', name);
+  return b;
+}
+function setSplit(change) {
+  Object.assign(sp, change); save('calc-split', sp);
+  countRows(); drawSplit();
+}
+// 人数の行。均等は1行、傾斜は3行
+function countRows() {
+  const box = $('counts'), tilt = !!MODES[sp.mode][1];
+  if (box.dataset.tilt === String(tilt)) return;
+  box.dataset.tilt = tilt; box.textContent = '';
+  const row = (...kids) => { const d = document.createElement('div'); d.className = 'row'; d.append(...kids); box.append(d); };
+  const span = (cls, text = '', id = '') => { const e = document.createElement('span'); e.className = cls; e.textContent = text; e.id = id; return e; };
+  if (!tilt) {
+    row(button('−', 'step', () => setSplit({ n: Math.max(2, sp.n - 1) }), '人数を減らす'), span('count', '', 'people'),
+      button('＋', 'step', () => setSplit({ n: Math.min(99, sp.n + 1) }), '人数を増やす'));
+    return;
+  }
+  GROUPS.forEach((name, i) => {
+    const move = d => {
+      const g = [...sp.g];
+      g[i] = Math.min(99, Math.max(0, g[i] + d));
+      if (g.some(n => n > 0)) setSplit({ g });          // 全員0人にはしない
+    };
+    row(span('who', name), button('−', 'step', () => move(-1), name + 'を減らす'), span('count', '', 'n' + i),
+      button('＋', 'step', () => move(1), name + 'を増やす'), span('pay', '', 'p' + i));
+  });
+}
+MODES.forEach(([label], i) => $('modes').append(button(label, '', () => setSplit({ mode: i }))));
+for (const u of [1, 10, 100, 500]) {
+  const b = button(u + '円', '', () => setSplit({ unit: u }));
+  b.dataset.u = u; $('units').append(b);
+}
+$('first').oninput = () => {
+  first = Math.max(0, Math.round(Number($('first').value.replace(/[,，]/g, '')) || 0));
+  drawSplit();
+};
+countRows();
+
 function draw() {
   $('screen').classList.toggle('err', !!error);
   $('out').textContent = error || (done ? show(t[0]) : t.length ? show(t.findLast(isNum) ?? '0') : '0');
   $('expr').textContent = done ? lastExpr + ' =' : t.map(show).join(' ');
   $('out').scrollLeft = 1e6;
   if (!error) {
+    drawSplit();
     const v = current() * yen(fx.from) / yen(fx.to);
     $('conv').textContent = `${v.toLocaleString('ja-JP', { maximumFractionDigits: fx.to === 'JPY' ? 0 : 2 })} ${fx.to}`;
     $('conv').title = `${current()} ${fx.from}`;
@@ -386,17 +495,18 @@ function make(parent, label, cls, fn, name) {
 ['(',')','x²','√','xʸ','sin','cos','tan','log','ln','π','e','1/x','x!'].forEach(k => make($('sci'), k, '', () => sci(k)));
 
 // 表示の切り替え
-function toggle(btn, panel, other, otherBtn) {
+const PANELS = { scibtn: 'sci', fxbtn: 'fx', splitbtn: 'split' };
+for (const btn in PANELS) {
   $(btn).onclick = () => {
-    const on = $(panel).classList.toggle('show');
-    $(btn).setAttribute('aria-pressed', on);
-    // 画面が狭くならないよう、関数と為替はどちらか一方だけ開く
-    if (on) { $(other).classList.remove('show'); $(otherBtn).setAttribute('aria-pressed', false); }
+    const open = !$(PANELS[btn]).classList.contains('show');
+    for (const other in PANELS) {
+      const on = open && other === btn;
+      $(PANELS[other]).classList.toggle('show', on);
+      $(other).setAttribute('aria-pressed', on);
+    }
     draw();
   };
 }
-toggle('scibtn', 'sci', 'fx', 'fxbtn');
-toggle('fxbtn', 'fx', 'sci', 'scibtn');
 // 為替を開いた時に、新しいレートを取りに行く
 $('fxbtn').addEventListener('click', () => { if ($('fx').classList.contains('show')) fetchRates(); });
 

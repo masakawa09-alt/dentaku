@@ -65,6 +65,27 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .h small{display:block;color:var(--sub)}
 .tools{display:flex;justify-content:space-between;gap:10px}
 .tools button{min-height:44px;padding:0 18px;font-size:14px}
+/* ===== iPadなど大きい画面(縦・横とも600px以上)。iPhoneには影響しない ===== */
+@media (min-width:700px) and (min-height:600px){
+  main{max-width:640px;gap:16px;padding-left:28px;padding-right:28px}
+  nav{gap:14px} nav button{min-height:52px;font-size:17px}
+  .screen{min-height:170px;padding:20px 26px;border-radius:30px;display:flex;flex-direction:column;justify-content:flex-end}
+  #expr{font-size:22px;min-height:30px} #out{font-size:72px}
+  .screen.err #out{font-size:32px}
+  #fx{font-size:18px} #fx .pair select,#swap{min-height:54px} #swap{width:54px;height:54px}
+  #conv{font-size:42px} .rate{font-size:15px} .rate input{width:120px;min-height:44px;font-size:19px}
+  #sci{gap:12px} #sci button{min-height:52px;font-size:19px}
+  #pad{gap:18px} #pad button{font-size:36px;border-radius:32px} #pad .fn{font-size:28px} #pad .op{font-size:44px}
+  dialog{max-width:540px} .h{font-size:20px} .tools button{font-size:17px;min-height:52px}
+}
+/* iPadの横向き:左に表示と為替・関数、右に数字キー */
+@media (min-width:900px) and (min-height:550px) and (orientation:landscape){
+  main{max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+    grid-template-rows:auto minmax(130px,1fr) auto auto;column-gap:28px;row-gap:14px}
+  nav,.screen,#fx,#sci{grid-column:1}
+  nav{grid-row:1} .screen{grid-row:2;min-height:0} #fx{grid-row:3} #sci{grid-row:4}
+  #pad{grid-column:2;grid-row:1/-1;min-height:0}
+}
 @media (prefers-reduced-motion:reduce){.screen.err{animation:none}}
 </style>
 <main>

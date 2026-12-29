@@ -1,5 +1,5 @@
 // ネットにつながる時は最新を取り、つながらない時は保存しておいた物を使う
-const NAME = 'calc-v2';
+const NAME = 'calc-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES))));
 self.addEventListener('fetch', e => {
